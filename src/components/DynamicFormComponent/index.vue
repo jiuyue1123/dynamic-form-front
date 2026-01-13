@@ -21,7 +21,9 @@
             :key="component.id"
             class="w-[calc(50%-0.25rem)] p-3 bg-white rounded-lg shadow-sm border hover:shadow-md transition-shadow cursor-pointer"
             :title="component.description"
+            draggable="true"
             @click="selectComponent(component)"
+            @dragstart="handleDragStart(component, $event)"
           >
             <div class="flex items-center space-x-2">
               <!-- 图标显示 -->
@@ -51,7 +53,9 @@
             :key="component.id"
             class="w-[calc(50%-0.25rem)] p-3 bg-white rounded-lg shadow-sm border hover:shadow-md transition-shadow cursor-pointer"
             :title="component.description"
+            draggable="true"
             @click="selectComponent(component)"
+            @dragstart="handleDragStart(component, $event)"
           >
             <div class="flex items-center space-x-2">
               <!-- 图标显示 -->
@@ -87,8 +91,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h } from 'vue';
-import { ElIcon, ElButton, ElMessage } from 'element-plus';
 import { Loading, Warning } from '@element-plus/icons-vue';
 // 导入 @vicons 图标
 import { TextT24Filled } from '@vicons/fluent';
@@ -117,6 +119,7 @@ import {
 // 定义事件
 const emit = defineEmits<{
   select: [component: FieldComponent];
+  'drag-start': [component: FieldComponent];
 }>();
 
 // 响应式数据
@@ -167,6 +170,16 @@ const getComponentList = async () => {
 // 选择组件
 const selectComponent = (component: FieldComponent) => {
   emit('select', component);
+};
+
+// 拖拽开始处理
+const handleDragStart = (component: FieldComponent, event: DragEvent) => {
+  emit('drag-start', component);
+  // 设置拖拽数据
+  if (event.dataTransfer) {
+    event.dataTransfer.setData('application/json', JSON.stringify(component));
+    event.dataTransfer.effectAllowed = 'copy';
+  }
 };
 
 // 根据组件类型获取图标颜色

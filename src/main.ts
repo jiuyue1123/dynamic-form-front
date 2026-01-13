@@ -8,6 +8,8 @@ import { steupRouter } from './router';
 import { setupStore } from './store';
 import './style.css';
 import { setupErrorHandler } from './utils';
+import FormInput from './components/FormInput.vue';
+import FormTextarea from './components/FormTextarea.vue';
 
 const app = createApp(App);
 setupStore(app);
@@ -21,5 +23,9 @@ setupErrorHandler(app);
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component);
 }
+
+// 注册表单组件
+app.component('FormInput', FormInput);
+app.component('FormTextarea', FormTextarea);
 
 app.mount('#app');

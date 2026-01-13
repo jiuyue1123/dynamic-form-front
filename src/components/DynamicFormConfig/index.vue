@@ -365,6 +365,8 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed, watch, h, onUnmounted } from 'vue';
+import { ElMessage } from 'element-plus';
 // 导入 @vicons 图标
 import { User, Search } from '@vicons/tabler';
 import { IosPhonePortrait } from '@vicons/ionicons4';
@@ -384,6 +386,12 @@ interface SelectOption {
 // 定义props
 const props = defineProps<{
   component: FieldComponent;
+  fieldConfig?: any; // 当前字段的配置
+}>();
+
+// 定义事件
+const emit = defineEmits<{
+  update: [config: any];
 }>();
 
 // 响应式数据
@@ -426,47 +434,82 @@ const getFieldConfigSchemaList = async () => {
 // 初始化表单数据
 const initFormData = () => {
   const data: Record<string, any> = {};
-  fieldConfigSchemaList.value.forEach((config) => {
-    try {
-      // 尝试解析默认值
-      if (config.defaultValue) {
-        if (config.configType === 'switch') {
-          data[config.configKey] = config.defaultValue === 'true';
-        } else if (config.configType === 'json') {
-          data[config.configKey] = config.defaultValue;
-        } else if (config.defaultValue.startsWith('"') && config.defaultValue.endsWith('"')) {
-          // 去掉字符串的引号
-          data[config.configKey] = config.defaultValue.slice(1, -1);
+
+  // 如果有字段配置，使用字段配置的值
+  if (props.fieldConfig) {
+    fieldConfigSchemaList.value.forEach((config) => {
+      const fieldValue = props.fieldConfig[config.configKey];
+      if (fieldValue !== undefined) {
+        // 特殊处理JSON类型的配置
+        if (config.configType === 'json') {
+          if (typeof fieldValue === 'object') {
+            // 如果是对象，转换为JSON字符串
+            data[config.configKey] = JSON.stringify(fieldValue, null, 2);
+          } else if (typeof fieldValue === 'string') {
+            // 如果已经是字符串，直接使用
+            data[config.configKey] = fieldValue;
+          } else {
+            // 其他类型转换为JSON字符串
+            data[config.configKey] = JSON.stringify(fieldValue);
+          }
         } else {
-          data[config.configKey] = config.defaultValue;
+          data[config.configKey] = fieldValue;
         }
       } else {
-        // 设置默认值
-        switch (config.configType) {
-          case 'switch':
-            data[config.configKey] = false;
-            break;
-          case 'input':
-          case 'textarea':
-            data[config.configKey] = '';
-            break;
-          case 'select':
-          case 'segment':
-            data[config.configKey] = '';
-            break;
-          case 'json':
-            data[config.configKey] = '{}';
-            break;
-          default:
-            data[config.configKey] = '';
-        }
+        // 使用默认值
+        setDefaultValue(data, config);
       }
-    } catch (e) {
-      console.warn(`解析配置项 ${config.configKey} 的默认值失败:`, e);
-      data[config.configKey] = '';
-    }
-  });
+    });
+  } else {
+    // 使用配置项的默认值
+    fieldConfigSchemaList.value.forEach((config) => {
+      setDefaultValue(data, config);
+    });
+  }
+
   formData.value = data;
+};
+
+// 设置默认值的辅助函数
+const setDefaultValue = (data: Record<string, any>, config: FieldConfigSchema) => {
+  try {
+    // 尝试解析默认值
+    if (config.defaultValue) {
+      if (config.configType === 'switch') {
+        data[config.configKey] = config.defaultValue === 'true';
+      } else if (config.configType === 'json') {
+        data[config.configKey] = config.defaultValue;
+      } else if (config.defaultValue.startsWith('"') && config.defaultValue.endsWith('"')) {
+        // 去掉字符串的引号
+        data[config.configKey] = config.defaultValue.slice(1, -1);
+      } else {
+        data[config.configKey] = config.defaultValue;
+      }
+    } else {
+      // 设置默认值
+      switch (config.configType) {
+        case 'switch':
+          data[config.configKey] = false;
+          break;
+        case 'input':
+        case 'textarea':
+          data[config.configKey] = '';
+          break;
+        case 'select':
+        case 'segment':
+          data[config.configKey] = '';
+          break;
+        case 'json':
+          data[config.configKey] = '{}';
+          break;
+        default:
+          data[config.configKey] = '';
+      }
+    }
+  } catch (e) {
+    console.warn(`解析配置项 ${config.configKey} 的默认值失败:`, e);
+    data[config.configKey] = '';
+  }
 };
 
 // 获取占位符文本
@@ -615,6 +658,60 @@ watch(
   },
   { immediate: true }, // 立即执行一次
 );
+
+// 监听 props.fieldConfig 的变化
+watch(
+  () => props.fieldConfig,
+  () => {
+    if (fieldConfigSchemaList.value.length > 0) {
+      initFormData();
+    }
+  },
+  { deep: true },
+);
+
+// 使用防抖来避免频繁更新
+let updateTimer: NodeJS.Timeout | null = null;
+
+// 监听表单数据变化，实时更新字段配置
+watch(
+  formData,
+  (newData) => {
+    // 清除之前的定时器
+    if (updateTimer) {
+      clearTimeout(updateTimer);
+    }
+
+    // 设置新的定时器，防抖处理
+    updateTimer = setTimeout(() => {
+      // 处理JSON类型的数据
+      const processedData = { ...newData };
+      fieldConfigSchemaList.value.forEach((config) => {
+        if (config.configType === 'json' && processedData[config.configKey]) {
+          try {
+            // 尝试解析JSON字符串为对象
+            const jsonValue = processedData[config.configKey];
+            if (typeof jsonValue === 'string') {
+              processedData[config.configKey] = JSON.parse(jsonValue);
+            }
+          } catch (e) {
+            // 如果解析失败，保持原值
+            console.warn(`JSON解析失败: ${config.configKey}`, e);
+          }
+        }
+      });
+      emit('update', processedData);
+    }, 100); // 100ms防抖
+  },
+  { deep: true },
+);
+
+// 组件卸载时清理定时器
+onUnmounted(() => {
+  if (updateTimer) {
+    clearTimeout(updateTimer);
+  }
+});
 </script>
 
 <style scoped>
