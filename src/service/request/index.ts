@@ -34,12 +34,12 @@ function createFlatRequest() {
   async function request<R>(method: Method): Promise<FlatResponse<R>> {
     try {
       const json = (await method) as App.Service.Response<R>;
-      const { code, data, msg } = json || {};
+      const { code, data, message } = json || {};
       if (isSuccessCode(code as string)) {
         return { data: data ?? null, error: null };
       } else {
         // 错误信息优先用后端 msg
-        return { data: null, error: new Error(msg || '请求错误') };
+        return { data: null, error: new Error(message || '请求错误') };
       }
     } catch (error) {
       return { data: null, error: error as Error };

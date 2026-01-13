@@ -5,7 +5,7 @@ declare namespace App {
       /** 后端服务返回的code */
       code: string | number;
       /** 后端服务返回的提示信息 */
-      msg: string;
+      message: string;
       /** 后端服务返回的数据 */
       data: T | null;
     }

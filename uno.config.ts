@@ -1,5 +1,10 @@
-import { defineConfig } from 'unocss';
+import { defineConfig, presetUno, presetAttributify, presetIcons } from 'unocss';
 
 export default defineConfig({
-  // ...UnoCSS options
+  presets: [presetUno(), presetAttributify(), presetIcons()],
+  theme: {
+    colors: {
+      primary: '#409eff',
+    },
+  },
 });

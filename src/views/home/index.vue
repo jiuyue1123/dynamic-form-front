@@ -1,9 +1,11 @@
 <template>
   <div>
-    <h1>Hello World</h1>
+    <DynamicForm></DynamicForm>
   </div>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import DynamicForm from '@/components/DynamicForm/index.vue';
+</script>
 
 <style scoped></style>
