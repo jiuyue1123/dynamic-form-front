@@ -28,6 +28,11 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "FormDataDetail": "/formDataDetail";
+    "FormDataList": "/formDataList";
+    "FormDesgin": "/formDesgin";
+    "FormList": "/formList";
+    "FormRender": "/formRender";
     "Home": "/home";
     "Login": "/login";
     "Test": "/test";

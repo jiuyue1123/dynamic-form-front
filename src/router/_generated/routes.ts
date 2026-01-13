@@ -37,6 +37,36 @@ export const routes: AutoRouterRoute[] = [
     component: '500',
   },
   {
+    name: 'FormDataDetail',
+    path: '/formDataDetail',
+    layout: 'base',
+    component: 'FormDataDetail',
+  },
+  {
+    name: 'FormDataList',
+    path: '/formDataList',
+    layout: 'base',
+    component: 'FormDataList',
+  },
+  {
+    name: 'FormDesgin',
+    path: '/formDesgin',
+    layout: 'base',
+    component: 'FormDesgin',
+  },
+  {
+    name: 'FormList',
+    path: '/formList',
+    layout: 'base',
+    component: 'FormList',
+  },
+  {
+    name: 'FormRender',
+    path: '/formRender',
+    layout: 'base',
+    component: 'FormRender',
+  },
+  {
     name: 'Home',
     path: '/home',
     layout: 'base',

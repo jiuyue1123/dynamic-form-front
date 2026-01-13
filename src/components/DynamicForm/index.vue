@@ -92,22 +92,29 @@
         </div>
       </ElMain>
 
-      <!-- 右侧栏 - 属性配置 -->
+      <!-- 右侧栏 -->
       <ElAside width="320px" class="bg-gray-50">
-        <div v-if="selectedField" class="h-full">
-          <DynamicFormConfig
-            :component="selectedField.component"
-            :field-config="selectedField"
-            @update="updateFieldConfig"
-          />
-        </div>
-        <div v-else class="p-4">
-          <h3 class="text-lg font-semibold mb-4 text-gray-800">属性配置</h3>
-          <div class="text-center py-8">
-            <div class="text-4xl mb-2">⚙️</div>
-            <p class="text-gray-500">请先选择一个组件</p>
-          </div>
-        </div>
+        <ElTabs v-model="activeName" type="card" default-value="fieldConfig">
+          <ElTabPane label="字段属性配置" name="fieldConfig">
+            <div v-if="selectedField" class="h-full">
+              <DynamicFieldConfig
+                :component="selectedField.component"
+                :field-config="selectedField"
+                @update="updateFieldConfig"
+              />
+            </div>
+            <div v-else class="p-4">
+              <h3 class="text-lg font-semibold mb-4 text-gray-800">属性配置</h3>
+              <div class="text-center py-8">
+                <div class="text-4xl mb-2">⚙️</div>
+                <p class="text-gray-500">请先选择一个组件</p>
+              </div>
+            </div>
+          </ElTabPane>
+          <ElTabPane label="表单配置" name="formConfig">
+            <DynamicFormConfig @update="updateFormConfighandle"></DynamicFormConfig>
+          </ElTabPane>
+        </ElTabs>
       </ElAside>
     </ElContainer>
 
@@ -117,6 +124,7 @@
         <ElForm :model="previewData" label-position="top">
           <div v-for="field in formFields" :key="field.id" class="mb-4">
             <component
+              v-if="field.readable"
               :is="getFieldComponent(field.type)"
               :field="field"
               v-model="previewData[field.id]"
@@ -126,20 +134,29 @@
       </div>
       <template #footer>
         <ElButton @click="closePreview">关闭</ElButton>
-        <ElButton type="primary" @click="submitPreview">提交预览</ElButton>
+        <ElButton type="primary" @click="submitFormSchema">提交表单配置</ElButton>
       </template>
     </ElDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
 import { ArrowUp, ArrowDown, CopyDocument, Delete } from '@element-plus/icons-vue';
-import { type FieldComponent } from '@/service/api';
+import {
+  fetchFieldConfigSchemaByComponent,
+  type FieldComponent,
+  type FieldConfigSchema,
+} from '@/service/api';
+import { createFormSchema, type CreateFormSchemaDTO } from '@/service/api/formSchema';
 
+// 表单Config接口定义
+interface FormConfig {
+  formName: string;
+  formDesc?: string;
+  status: number;
+}
 // 表单字段接口定义
-interface FormField {
+export interface FormField {
   id: string;
   title: string;
   type: string;
@@ -171,14 +188,21 @@ interface FormField {
   defaultValue: string;
   component: FieldComponent; // 保存原始组件信息
 }
+const router = useRouter();
 
 // 响应式数据
 const formFields = ref<FormField[]>([]);
+const formConfig = ref<FormConfig>({
+  formName: '',
+  formDesc: '',
+  status: 1,
+});
 const selectedFieldId = ref<string>('');
 const isDragOver = ref(false);
 const draggedComponent = ref<FieldComponent | null>(null);
 const previewVisible = ref(false);
 const previewData = reactive<Record<string, any>>({});
+const activeName = ref('fieldConfig');
 
 // 计算属性
 const selectedField = computed(() => {
@@ -242,11 +266,21 @@ const handleDragLeave = () => {
 };
 
 // 拖拽放置处理
-const handleDrop = (e: DragEvent) => {
+const handleDrop = async (e: DragEvent) => {
   e.preventDefault();
   isDragOver.value = false;
 
   if (draggedComponent.value) {
+    // 如果正在拖拽的组件配置列表为空，则提示暂不支持
+    const configList = (
+      await fetchFieldConfigSchemaByComponent({
+        componentCode: draggedComponent.value.componentCode,
+      })
+    ).data as FieldConfigSchema[];
+    if (configList.length === 0) {
+      ElMessage.warning('暂不支持该组件');
+      return;
+    }
     const newField = createDefaultField(draggedComponent.value);
     formFields.value.push(newField);
 
@@ -261,7 +295,6 @@ const handleDrop = (e: DragEvent) => {
 
 // 选择组件（从左侧组件库点击）
 const selectComponent = (component: FieldComponent) => {
-  console.log('选择组件:', component);
   // 可以在这里添加其他逻辑，比如显示组件信息等
 };
 
@@ -277,6 +310,10 @@ const updateFieldConfig = (config: any) => {
     // 更新字段配置
     Object.assign(field, config);
   }
+};
+
+const updateFormConfighandle = (config: FormConfig) => {
+  formConfig.value = config;
 };
 
 // 移动字段位置
@@ -352,10 +389,32 @@ const closePreview = () => {
   });
 };
 
-// 提交预览
-const submitPreview = () => {
-  console.log('预览表单数据:', previewData);
-  ElMessage.success('预览数据已输出到控制台');
+// 提交表单配置
+const submitFormSchema = async () => {
+  // 校验表单
+  if (!formConfig.value.formName) {
+    closePreview();
+    // 切换tabs
+    activeName.value = 'formConfig';
+    ElMessage.error('请填写表单名称');
+    return;
+  }
+  const formSchema = {
+    ...formConfig.value,
+    fields: formFields.value,
+  } as CreateFormSchemaDTO;
+  const { data, error } = await createFormSchema(formSchema);
+  if (error) {
+    ElMessage.error(error.message);
+  } else {
+    if (data != null) {
+      console.log('表单配置:', formSchema);
+      ElMessage.success('提交成功');
+      router.push('/formList');
+      return;
+    }
+    ElMessage.error('保单保存失败');
+  }
 };
 
 // 导出表单JSON
@@ -427,5 +486,9 @@ const clearForm = () => {
 
 .el-main {
   overflow-y: auto;
+}
+
+:deep(.Eltabs__header) {
+  margin-bottom: 0;
 }
 </style>

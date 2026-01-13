@@ -15,6 +15,15 @@ export const views: Record<RouteFileKey, RawRouteComponent> = {
   403: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/403/index.vue'),
   404: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/404/index.vue'),
   500: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/500/index.vue'),
+  FormDataDetail: () =>
+    import('D:/coding/dynamic-form/dynamic-form-front/src/views/formDataDetail/index.vue'),
+  FormDataList: () =>
+    import('D:/coding/dynamic-form/dynamic-form-front/src/views/formDataList/index.vue'),
+  FormDesgin: () =>
+    import('D:/coding/dynamic-form/dynamic-form-front/src/views/formDesgin/index.vue'),
+  FormList: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/formList/index.vue'),
+  FormRender: () =>
+    import('D:/coding/dynamic-form/dynamic-form-front/src/views/formRender/index.vue'),
   Home: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/home/index.vue'),
   Login: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/login/index.vue'),
   Test: () => import('D:/coding/dynamic-form/dynamic-form-front/src/views/test/index.vue'),

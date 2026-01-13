@@ -40,6 +40,31 @@ declare module 'vue-router/auto-routes' {
     '403': RouteRecordInfo<'403', '/403', Record<never, never>, Record<never, never>>;
     '404': RouteRecordInfo<'404', '/404', Record<never, never>, Record<never, never>>;
     '500': RouteRecordInfo<'500', '/500', Record<never, never>, Record<never, never>>;
+    FormDataDetail: RouteRecordInfo<
+      'FormDataDetail',
+      '/formDataDetail',
+      Record<never, never>,
+      Record<never, never>
+    >;
+    FormDataList: RouteRecordInfo<
+      'FormDataList',
+      '/formDataList',
+      Record<never, never>,
+      Record<never, never>
+    >;
+    FormDesgin: RouteRecordInfo<
+      'FormDesgin',
+      '/formDesgin',
+      Record<never, never>,
+      Record<never, never>
+    >;
+    FormList: RouteRecordInfo<'FormList', '/formList', Record<never, never>, Record<never, never>>;
+    FormRender: RouteRecordInfo<
+      'FormRender',
+      '/formRender',
+      Record<never, never>,
+      Record<never, never>
+    >;
     Home: RouteRecordInfo<'Home', '/home', Record<never, never>, Record<never, never>>;
     Login: RouteRecordInfo<'Login', '/login', Record<never, never>, Record<never, never>>;
     Test: RouteRecordInfo<'Test', '/test', Record<never, never>, Record<never, never>>;

@@ -157,7 +157,6 @@ const getComponentList = async () => {
       ElMessage.error(`获取组件列表失败: ${error.message}`);
     } else {
       componentList.value = data as ComponentGroupByType;
-      console.log('组件列表:', data);
     }
   } catch (err) {
     ElMessage.error('获取组件列表异常');
